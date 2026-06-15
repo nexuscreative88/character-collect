@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>✦ COLLECT</title>
+<!-- QR生成ライブラリ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- ethers.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#07070e;
+  --surface:#0f0f1a;
+  --card:#161622;
+  --card2:#1c1c2e;
+  --border:rgba(140,120,255,0.13);
+  --border2:rgba(140,120,255,0.3);
+  --accent:#9b8fff;
+  --accent-dim:rgba(155,143,255,0.16);
+  --accent-glow:rgba(155,143,255,0.07);
+  --tp:#f0f0fa;
+  --ts:#7070a0;
+  --th:#303050;
+  --ok:#4ade80;
+  --warn:#fbbf24;
+  --danger:#f87171;
+  --info:#38bdf8;
+  --ok-dim:rgba(74,222,128,0.09);
+  --warn-dim:rgba(251,191,36,0.09);
+  --info-dim:rgba(56,189,248,0.09);
+  --gold:#f59e0b;
+  --silver:#94a3b8;
+  --bronze:#cd7c3a;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--tp);font-family:'Hiragino Kaku Gothic Pro','Noto Sans JP','メイリオ',system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;}
+input,select,textarea,button{font-family:inherit;}
+input,select,textarea{background:var(--surface);border:0.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--tp);outline:none;width:100%;transition:border-color .15s;}
+input:focus,select:focus{border-color:var(--accent);}
+select option{background:var(--surface);}
+button{cursor:pointer;}
+.btn{background:transparent;border:0.5px solid var(--border);border-radius:8px;padding:8px 16px;font-size:13px;color:var(--ts);transition:all .15s;}
+.btn:hover{border-color:var(--accent);color:var(--tp);}
+.btn-p{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;}
+.btn-p:hover{opacity:.85;}
+.btn-nft{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:none;border-radius:9px;padding:9px 18px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;}
+.btn-nft:hover{opacity:.85;}
+.btn-wallet{background:linear-gradient(135deg,#f6851b,#e2761b);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;}
+.btn-print{background:transparent;border:0.5px solid rgba(56,189,248,.3);border-radius:7px;padding:6px 12px;font-size:11px;color:var(--info);display:inline-flex;align-items:center;gap:4px;}
+.btn-print:hover{background:var(--info-dim);}
+.btn-dl{background:transparent;border:0.5px solid rgba(74,222,128,.3);border-radius:7px;padding:6px 12px;font-size:11px;color:var(--ok);display:inline-flex;align-items:center;gap:4px;}
+.btn-dl:hover{background:var(--ok-dim);}
+.btn-sm{padding:5px 10px;font-size:12px;}
+label{font-size:12px;color:var(--ts);display:block;margin-bottom:4px;}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;}
+.f1{margin-bottom:10px;}
+.alert{padding:9px 14px;border-radius:8px;font-size:13px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.a-ok{background:var(--ok-dim);border:0.5px solid rgba(74,222,128,.25);color:var(--ok);}
+.a-err{background:rgba(248,113,113,.1);border:0.5px solid rgba(248,113,113,.25);color:var(--danger);}
+.a-info{background:var(--info-dim);border:0.5px solid rgba(56,189,248,.25);color:var(--info);}
+.a-warn{background:var(--warn-dim);border:0.5px solid rgba(251,191,36,.25);color:var(--warn);}
+
+/* ── STAR BG ── */
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(100,80,255,.06) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(80,60,200,.05) 0%,transparent 60%);pointer-events:none;z-index:0;}
+#app{position:relative;z-index:1;}
+
+/* ── NAV ── */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:rgba(15,15,26,.92);border-bottom:0.5px solid var(--border);position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);}
+.nav-logo{font-size:16px;font-weight:700;color:var(--accent);letter-spacing:.12em;display:flex;align-items:center;gap:6px;}
+.nav-logo-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.nav-tabs{display:flex;gap:3px;}
+.ntab{padding:6px 13px;font-size:13px;border:0.5px solid transparent;border-radius:6px;background:none;color:var(--ts);transition:all .15s;}
+.ntab.on{background:var(--accent-dim);border-color:var(--accent);color:var(--tp);}
+.ntab:hover:not(.on){color:var(--tp);background:rgba(255,255,255,.03);}
+.nuser{font-size:12px;color:var(--ts);display:flex;align-items:center;gap:8px;}
+.ava{width:28px;height:28px;border-radius:50%;background:var(--accent-dim);border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);}
+
+/* ── PAGES ── */
+.page{display:none;padding:24px 20px;max-width:780px;margin:0 auto;}
+.page.on{display:block;}
+.sec{background:var(--card);border:0.5px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;}
+.sec-title{font-size:14px;font-weight:600;color:var(--tp);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.stag{font-size:11px;color:var(--ts);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;}
+.divider{height:0.5px;background:var(--border);margin:16px 0;}
+
+/* ── WALLET BAR ── */
+.wallet-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(246,133,27,.05);border:0.5px solid rgba(246,133,27,.2);border-radius:10px;margin-bottom:16px;}
+.wallet-addr{font-size:12px;color:var(--warn);font-family:monospace;display:flex;align-items:center;gap:6px;}
+
+/* ── HERO STATS ── */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.sbox{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:16px;text-align:center;position:relative;overflow:hidden;}
+.sbox::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(155,143,255,.07),transparent 70%);pointer-events:none;}
+.snum{font-size:28px;font-weight:700;color:var(--accent);line-height:1;}
+.slbl{font-size:11px;color:var(--ts);margin-top:4px;letter-spacing:.04em;}
+.pbar-wrap{background:var(--surface);border-radius:100px;height:4px;margin-bottom:22px;overflow:hidden;}
+.pbar{background:linear-gradient(90deg,var(--accent),#c4b5fd);border-radius:100px;height:4px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+
+/* ── CHAR GRID ── */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;}
+.ccard{background:var(--card);border:0.5px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;position:relative;transition:all .22s;}
+.ccard.unlocked{cursor:pointer;}
+.ccard.unlocked:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 24px rgba(155,143,255,.12);}
+.ccard.locked{opacity:.28;}
+.cemoji{font-size:46px;margin-bottom:8px;display:block;line-height:1.1;}
+.ccard.locked .cemoji{filter:grayscale(1) brightness(.2);}
+.cname{font-size:12px;font-weight:600;color:var(--tp);margin-bottom:5px;line-height:1.3;}
+.crarity{font-size:10px;padding:2px 8px;border-radius:6px;display:inline-block;font-weight:600;letter-spacing:.03em;}
+.r-common{background:rgba(120,120,180,.14);color:#9090cc;}
+.r-rare{background:rgba(56,189,248,.12);color:#38bdf8;}
+.r-epic{background:rgba(167,139,250,.14);color:#a78bfa;}
+.r-legendary{background:rgba(245,158,11,.14);color:#f59e0b;}
+.cbadge{position:absolute;top:8px;left:8px;width:17px;height:17px;background:var(--ok);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#000;font-weight:700;}
+.clock{position:absolute;top:8px;right:8px;font-size:14px;color:var(--th);}
+.nft-pill{position:absolute;top:8px;right:8px;font-size:9px;padding:2px 6px;border-radius:5px;font-weight:700;}
+.nft-pill.pending{background:rgba(245,158,11,.15);color:var(--warn);}
+.nft-pill.minted{background:var(--ok-dim);color:var(--ok);}
+
+/* ── REWARD BANNER ── */
+.rbanner{background:linear-gradient(135deg,rgba(155,143,255,.08),rgba(100,80,200,.04));border:0.5px solid var(--border2);border-radius:14px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;gap:14px;}
+.rbanner-emoji{font-size:32px;flex-shrink:0;}
+.rpb{height:3px;background:var(--border);border-radius:100px;margin-top:7px;overflow:hidden;}
+.rpbf{height:3px;background:linear-gradient(90deg,var(--accent),#c4b5fd);border-radius:100px;}
+
+/* ── PROFILE ── */
+.prof-head{display:flex;align-items:center;gap:16px;margin-bottom:20px;}
+.prof-ava{width:56px;height:56px;border-radius:50%;background:var(--accent-dim);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--accent);}
+.prof-name{font-size:18px;font-weight:700;color:var(--tp);}
+.prof-sub{font-size:12px;color:var(--ts);margin-top:3px;}
+
+/* ── REWARD LIST ── */
+.ritem{display:flex;align-items:center;gap:12px;padding:13px 16px;background:var(--surface);border:0.5px solid var(--border);border-radius:10px;margin-bottom:8px;}
+.ritem.done{border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.04);}
+.ritem.nxt{border-color:rgba(155,143,255,.3);}
+.rnum{font-size:20px;font-weight:700;width:38px;text-align:center;color:var(--accent);}
+.rinfo{flex:1;}
+.rtitle{font-size:13px;font-weight:600;color:var(--tp);}
+.rdesc{font-size:11px;color:var(--ts);margin-top:2px;}
+.rbadge{font-size:11px;padding:3px 10px;border-radius:6px;font-weight:600;white-space:nowrap;}
+.rb-done{background:var(--ok-dim);color:var(--ok);}
+.rb-next{background:var(--accent-dim);color:var(--accent);}
+.rb-lock{background:rgba(255,255,255,.04);color:var(--th);}
+
+/* ── QR ITEM ── */
+.qri{display:flex;align-items:flex-start;gap:14px;background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
+.qr-thumb{flex-shrink:0;background:#fff;border-radius:8px;padding:4px;display:flex;align-items:center;justify-content:center;}
+.qri-info{flex:1;min-width:0;}
+.qri-name{font-size:13px;font-weight:600;color:var(--tp);margin-bottom:4px;}
+.qri-meta{font-size:11px;color:var(--ts);margin-bottom:6px;}
+.ctag{font-size:10px;padding:2px 7px;border-radius:5px;display:inline-block;margin:2px 2px 0 0;font-weight:500;}
+.ct-gps{background:var(--ok-dim);color:var(--ok);border:0.5px solid rgba(74,222,128,.2);}
+.ct-limit{background:var(--warn-dim);color:var(--warn);border:0.5px solid rgba(251,191,36,.2);}
+.ct-expire{background:var(--info-dim);color:var(--info);border:0.5px solid rgba(56,189,248,.2);}
+.qri-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+
+/* ── ADMIN ── */
+.acitem{display:flex;align-items:center;gap:10px;background:var(--surface);border:0.5px solid var(--border);border-radius:9px;padding:9px 13px;margin-bottom:7px;}
+.acemoji{font-size:24px;width:32px;text-align:center;}
+.acinfo{flex:1;}
+.acname{font-size:13px;font-weight:600;color:var(--tp);}
+.acmeta{font-size:11px;color:var(--ts);margin-top:2px;}
+
+/* ── DEPLOY GUIDE ── */
+.dstep{display:flex;gap:14px;padding:14px 0;border-bottom:0.5px solid var(--border);}
+.dstep:last-child{border-bottom:none;padding-bottom:0;}
+.dstep-num{width:28px;height:28px;background:var(--accent-dim);border:1px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0;margin-top:2px;}
+.dstep-body{flex:1;}
+.dstep-title{font-size:13px;font-weight:600;color:var(--tp);margin-bottom:5px;}
+.dstep-desc{font-size:12px;color:var(--ts);line-height:1.75;}
+.code-block{background:var(--bg);border:0.5px solid var(--border);border-radius:8px;padding:12px 14px;font-family:'Courier New',monospace;font-size:12px;color:#a8daff;margin-top:8px;overflow-x:auto;line-height:1.65;white-space:pre;}
+.hl{color:var(--warn);font-weight:700;}
+.hl-ok{color:var(--ok);}
+.service-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+.svc-card{background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:14px;text-align:center;}
+.svc-name{font-size:13px;font-weight:600;color:var(--tp);margin-bottom:4px;}
+.svc-price{font-size:12px;color:var(--ok);margin-bottom:4px;}
+.svc-desc{font-size:11px;color:var(--ts);line-height:1.5;}
+.svc-badge{font-size:10px;padding:2px 7px;border-radius:5px;background:var(--accent-dim);color:var(--accent);font-weight:600;display:inline-block;margin-bottom:6px;}
+
+/* ── NFT GUIDE ── */
+.nstep{display:flex;gap:14px;padding:14px 0;border-bottom:0.5px solid var(--border);}
+.nstep:last-child{border-bottom:none;padding-bottom:0;}
+.nstep-num{width:28px;height:28px;background:var(--accent-dim);border:1px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0;margin-top:2px;}
+.nstep-body{flex:1;}
+.nstep-title{font-size:13px;font-weight:600;color:var(--tp);margin-bottom:5px;}
+.nstep-desc{font-size:12px;color:var(--ts);line-height:1.75;}
+
+/* ── MODALS ── */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px;}
+.modal-box{background:var(--card2);border:0.5px solid var(--border2);border-radius:18px;padding:26px;width:100%;max-width:400px;max-height:90vh;overflow-y:auto;}
+.mclose{background:transparent;border:none;color:var(--ts);font-size:22px;float:right;cursor:pointer;line-height:1;margin-top:-4px;}
+.mlinks{display:flex;gap:8px;margin-top:14px;}
+.mlink{flex:1;text-align:center;padding:9px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;border:0.5px solid var(--border);color:var(--ts);background:transparent;display:block;}
+.mlink:hover{border-color:var(--accent);color:var(--tp);}
+
+/* ── QR PRINT MODAL ── */
+.qr-print-area{background:#fff;border-radius:12px;padding:20px;text-align:center;margin:12px 0;}
+.qr-print-label{font-size:12px;color:#333;margin-top:10px;font-weight:600;}
+.qr-print-sub{font-size:10px;color:#666;margin-top:2px;}
+@media print{
+  body *{visibility:hidden;}
+  #print-target,#print-target *{visibility:visible;}
+  #print-target{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;}
+}
+
+/* ── LOGIN ── */
+.login-wrap{max-width:300px;margin:56px auto;}
+.login-box{background:var(--card);border:0.5px solid var(--border);border-radius:18px;padding:30px;text-align:center;}
+.login-logo{font-size:26px;font-weight:700;color:var(--accent);letter-spacing:.12em;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.login-sub{font-size:13px;color:var(--ts);margin-bottom:22px;}
+.login-btn{width:100%;background:var(--accent);color:#fff;border:none;padding:11px;border-radius:9px;font-size:14px;font-weight:700;}
+.login-switch{font-size:12px;color:var(--ts);margin-top:12px;}
+.login-switch span{color:var(--accent);text-decoration:underline;cursor:pointer;}
+
+/* ── ADMIN PASS ── */
+.apass-ov{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:300;}
+.apass-box{background:var(--card2);border:0.5px solid var(--border2);border-radius:16px;padding:30px;width:290px;text-align:center;}
+.apass-title{font-size:16px;font-weight:700;color:var(--tp);margin-bottom:6px;}
+.apass-sub{font-size:12px;color:var(--ts);margin-bottom:18px;}
+.apass-btn{width:100%;background:var(--accent);color:#fff;border:none;padding:10px;border-radius:8px;font-size:14px;font-weight:700;margin-top:12px;}
+.apass-hint{margin-top:10px;font-size:11px;color:var(--th);}
+
+/* ── ANIMS ── */
+@keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.pop{animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes shimmer{0%,100%{opacity:1}50%{opacity:.35}}
+.shimmer{animation:shimmer 1.4s ease infinite;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .3s ease both;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:560px){
+  .f2,.f3{grid-template-columns:1fr;}
+  .stats{grid-template-columns:repeat(3,1fr);}
+  .ntab{padding:5px 9px;font-size:12px;}
+  .service-cards{grid-template-columns:1fr;}
+  .cgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══ NAV ═══ -->
+<nav class="nav">
+  <div class="nav-logo"><div class="nav-logo-dot"></div>COLLECT</div>
+  <div class="nav-tabs" id="ntabs" style="display:none;">
+    <button class="ntab on"  onclick="go('collection')">コレクション</button>
+    <button class="ntab"     onclick="go('profile')">プロフィール</button>
+    <button class="ntab"     onclick="go('nft-guide')">NFTガイド</button>
+    <button class="ntab"     onclick="go('deploy')">デプロイ</button>
+    <button class="ntab"     onclick="go('admin')">管理</button>
+  </div>
+  <div class="nuser" id="nuser"><div class="ava">?</div><span>未ログイン</span></div>
+</nav>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="page-login" class="page on">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">✦ COLLECT</div>
+      <div class="login-sub">キャラクターを集めよう</div>
+      <div id="login-alert"></div>
+      <input type="text" id="lu" placeholder="ユーザー名" style="margin-bottom:9px;"/>
+      <input type="password" id="lp" placeholder="パスワード" style="margin-bottom:16px;" onkeydown="if(event.key==='Enter')doLogin()"/>
+      <button class="login-btn" onclick="doLogin()">ログイン</button>
+      <div class="login-switch">初めての方は <span onclick="doSignup()">新規登録</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ COLLECTION ═══ -->
+<div id="page-collection" class="page">
+  <div id="wb-nocon" class="wallet-bar" style="background:rgba(155,143,255,.05);border-color:rgba(155,143,255,.2);">
+    <span style="font-size:13px;color:var(--ts);">🦊 MetaMaskを接続するとNFT取得が可能になります</span>
+    <button class="btn-wallet btn-sm" onclick="connectWallet()">接続する</button>
+  </div>
+  <div id="wb-con" class="wallet-bar" style="display:none;">
+    <div class="wallet-addr">🦊 <span id="wb-addr">-</span></div>
+    <button class="btn btn-sm" onclick="go('nft-guide')">NFTガイド →</button>
+  </div>
+  <div class="stats">
+    <div class="sbox"><div class="snum" id="sc">0</div><div class="slbl">収集済み</div></div>
+    <div class="sbox"><div class="snum" id="st">0</div><div class="slbl">全キャラ</div></div>
+    <div class="sbox"><div class="snum" id="sp">0%</div><div class="slbl">達成率</div></div>
+  </div>
+  <div class="pbar-wrap"><div class="pbar" id="pbar" style="width:0%"></div></div>
+  <div id="reward-banner"></div>
+  <div class="stag">キャラクター一覧</div>
+  <div class="cgrid" id="cgrid"></div>
+</div>
+
+<!-- ═══ PROFILE ═══ -->
+<div id="page-profile" class="page">
+  <div class="sec">
+    <div class="prof-head">
+      <div class="prof-ava" id="prof-ava">?</div>
+      <div>
+        <div class="prof-name" id="prof-name">-</div>
+        <div class="prof-sub" id="prof-sub">収集済み：0体</div>
+        <div id="prof-wallet" style="margin-top:5px;font-size:11px;color:var(--ts);">ウォレット未接続</div>
+      </div>
+    </div>
+    <div class="f2" style="margin-bottom:0;">
+      <div><label>ユーザー名変更</label><input type="text" id="prof-edit-name"/></div>
+      <div style="display:flex;align-items:flex-end;gap:8px;">
+        <button class="btn-p btn-sm" onclick="saveName()">保存</button>
+        <button class="btn-wallet btn-sm" onclick="connectWallet()" id="prof-wb-btn">🦊 接続</button>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">🎁 報酬・プレゼント</div>
+    <div id="reward-list"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">📷 QRコードをスキャン</div>
+    <div style="text-align:center;padding:10px 0;">
+      <div style="font-size:13px;color:var(--ts);margin-bottom:12px;">QRコードを読み取るとキャラクターをゲットできます</div>
+      <div style="margin-bottom:14px;"><span class="ctag ct-gps">📍 GPS確認あり</span><span class="ctag ct-limit">⏱ 回数制限あり</span></div>
+      <button class="btn-p" style="width:100%;padding:12px;font-size:14px;" onclick="simulateScan()">📷 デモスキャン（テスト取得）</button>
+    </div>
+    <div class="divider"></div>
+    <div class="stag">発行済みQRコード</div>
+    <div id="qr-list"></div>
+  </div>
+  <!-- SNSシェア -->
+  <div class="sec">
+    <div class="sec-title">📣 コレクションをシェア</div>
+    <div style="font-size:13px;color:var(--ts);margin-bottom:12px;" id="share-text-preview"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn" onclick="shareX()" style="flex:1;">𝕏 Xでシェア</button>
+      <button class="btn" onclick="shareIG()" style="flex:1;">📷 Instagram用コピー</button>
+      <button class="btn" onclick="copyShareText()" style="flex:1;">🔗 リンクをコピー</button>
+    </div>
+    <div id="share-alert" style="margin-top:8px;"></div>
+  </div>
+</div>
+
+<!-- ═══ NFT GUIDE ═══ -->
+<div id="page-nft-guide" class="page">
+  <div class="sec">
+    <div class="sec-title">🦊 MetaMask ウォレット接続</div>
+    <div id="wc-status" style="margin-bottom:14px;font-size:13px;color:var(--ts);">未接続</div>
+    <button class="btn-wallet" onclick="connectWallet()" id="guide-wb-btn">🦊 MetaMaskで接続する</button>
+    <div style="font-size:12px;color:var(--ts);margin-top:8px;">未インストールの方は <a href="https://metamask.io" target="_blank" style="color:var(--info);">metamask.io</a> からどうぞ</div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">📋 NFTコントラクト作成ガイド</div>
+    <div class="nstep"><div class="nstep-num">1</div><div class="nstep-body">
+      <div class="nstep-title">Thirdwebでアカウントを作る（無料）</div>
+      <div class="nstep-desc"><a href="https://thirdweb.com" target="_blank" style="color:var(--info);">thirdweb.com</a> にアクセスし、MetaMaskでログインしてください。コーディング不要でNFTコントラクトが作れます。</div>
+    </div></div>
+    <div class="nstep"><div class="nstep-num">2</div><div class="nstep-body">
+      <div class="nstep-title">「Edition（ERC-1155）」を選んでデプロイ</div>
+      <div class="nstep-desc">Deploy → Edition を選択。ネットワークは <strong style="color:var(--warn);">Polygon（ガス代が数円〜）</strong> を推奨。<br>名前・シンボル・説明を入力してデプロイ完了。</div>
+    </div></div>
+    <div class="nstep"><div class="nstep-num">3</div><div class="nstep-body">
+      <div class="nstep-title">コントラクトアドレスを管理画面に入力</div>
+      <div class="nstep-desc">デプロイ後に表示される <code style="color:var(--info);background:var(--surface);padding:2px 6px;border-radius:4px;">0x...</code> のアドレスを<br>管理 → NFT設定 に貼り付けてください。</div>
+    </div></div>
+    <div class="nstep"><div class="nstep-num">4</div><div class="nstep-body">
+      <div class="nstep-title">キャラクターごとにNFTをミントしてToken IDを設定</div>
+      <div class="nstep-desc">Thirdweb でキャラクター画像・名前を入力してミント。<br>割り当てられた Token ID（0, 1, 2...）を管理画面のキャラクター設定に入力。</div>
+    </div></div>
+    <div class="nstep"><div class="nstep-num">5</div><div class="nstep-body">
+      <div class="nstep-title">Claim Conditions でユーザー取得を許可</div>
+      <div class="nstep-desc">価格：0（無料）、1 walletあたりの上限：1 に設定。<br>これでユーザーがガス代を払ってNFTをClaimできます。</div>
+    </div></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">⚠️ テスト環境について</div>
+    <div style="font-size:13px;color:var(--ts);line-height:1.8;">本番前に <strong style="color:var(--tp);">Amoy（Polygon テストネット）</strong> でテストを推奨します。<a href="https://faucet.polygon.technology" target="_blank" style="color:var(--info);">Polygon Faucet</a> で無料のテスト用MATICが入手できます。</div>
+  </div>
+</div>
+
+<!-- ═══ DEPLOY GUIDE ═══ -->
+<div id="page-deploy" class="page">
+  <div class="sec">
+    <div class="sec-title">🚀 おすすめホスティングサービス</div>
+    <div class="service-cards">
+      <div class="svc-card">
+        <div class="svc-badge">★ 最推奨</div>
+        <div class="svc-name">Netlify</div>
+        <div class="svc-price">無料〜</div>
+        <div class="svc-desc">HTMLファイルをドラッグ＆ドロップするだけで公開完了。独自ドメインも無料で設定可能。</div>
+      </div>
+      <div class="svc-card">
+        <div class="svc-badge">簡単</div>
+        <div class="svc-name">GitHub Pages</div>
+        <div class="svc-price">無料</div>
+        <div class="svc-desc">GitHubにアップロードするだけ。エンジニアに依頼する場合におすすめ。</div>
+      </div>
+      <div class="svc-card">
+        <div class="svc-badge">日本語OK</div>
+        <div class="svc-name">さくらのレンタル</div>
+        <div class="svc-price">月500円〜</div>
+        <div class="svc-desc">FTPでアップロード。独自ドメイン・SSL対応。日本語サポートあり。</div>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">🌐 Netlify（最も簡単）でデプロイする手順</div>
+    <div class="dstep"><div class="dstep-num">1</div><div class="dstep-body">
+      <div class="dstep-title">collect-site.html をダウンロード</div>
+      <div class="dstep-desc">このサイトの「管理」タブ → 左上のダウンロードボタンからHTMLファイルを保存してください。</div>
+    </div></div>
+    <div class="dstep"><div class="dstep-num">2</div><div class="dstep-body">
+      <div class="dstep-title">フォルダを作って index.html にリネーム</div>
+      <div class="dstep-desc">新しいフォルダ（例: collect-site）を作り、ダウンロードしたファイルを <code style="color:var(--info);background:var(--surface);padding:1px 5px;border-radius:3px;">index.html</code> にリネームしてフォルダに入れます。</div>
+      <div class="code-block"><span class="hl">📁 collect-site/</span>
+└── <span class="hl-ok">index.html</span>   ← リネームしたファイル</div>
+    </div></div>
+    <div class="dstep"><div class="dstep-num">3</div><div class="dstep-body">
+      <div class="dstep-title">Netlify にアクセスしてドラッグ＆ドロップ</div>
+      <div class="dstep-desc"><a href="https://netlify.com" target="_blank" style="color:var(--info);">netlify.com</a> を開き、無料アカウントを作成。<br>「Add new site → Deploy manually」でフォルダをドラッグ＆ドロップするだけ。数秒で公開完了！</div>
+    </div></div>
+    <div class="dstep"><div class="dstep-num">4</div><div class="dstep-body">
+      <div class="dstep-title">独自ドメインを設定する（任意）</div>
+      <div class="dstep-desc">「Site settings → Domain management」から独自ドメインを設定できます。<br>お名前.com や Cloudflare でドメインを取得 → Netlify に追加するだけでSSL（https）も自動設定されます。</div>
+      <div class="code-block"><span class="hl">例）</span>
+https://collect.yourbrand.com
+
+お名前.com でドメイン取得（年額1,000円〜）
+↓
+Netlify の DNS 設定に追加
+↓
+SSL 自動発行（無料）</div>
+    </div></div>
+    <div class="dstep"><div class="dstep-num">5</div><div class="dstep-body">
+      <div class="dstep-title">QRコードにサイトのURLを設定する</div>
+      <div class="dstep-desc">公開後のURLを管理画面で各QRコードに設定します。<br>QRコードの出力・印刷は管理画面の「発行済みQRコード」から行えます。</div>
+      <div class="code-block"><span class="hl">QRコードにリンクさせるURL例：</span>
+https://collect.yourbrand.com/?qr=event-001
+
+<span class="hl">↑ このURLをQRコードに埋め込むと</span>
+<span class="hl-ok">  スキャン → 自動でキャラクター取得ページへ</span></div>
+    </div></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">💾 データの永続化について（重要）</div>
+    <div style="font-size:13px;color:var(--ts);line-height:1.8;margin-bottom:12px;">
+      現在のHTMLファイルはデータをブラウザのメモリ内に保存しています。<br>
+      本格運用にはサーバーサイドのデータベースが必要です。
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-size:12px;font-weight:600;color:var(--warn);margin-bottom:6px;">⚠️ 現在の状態</div>
+        <div style="font-size:12px;color:var(--ts);line-height:1.7;">・ページ更新でデータがリセット<br>・HTMLファイル単体で動作<br>・テスト・デモ用途に最適</div>
+      </div>
+      <div style="background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-size:12px;font-weight:600;color:var(--ok);margin-bottom:6px;">✦ 本番化するなら</div>
+        <div style="font-size:12px;color:var(--ts);line-height:1.7;">・Firebase（無料枠あり）<br>・Supabase（無料枠あり）<br>・バックエンドAPI追加</div>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding:12px 14px;background:var(--accent-glow);border:0.5px solid var(--border2);border-radius:10px;font-size:12px;color:var(--ts);line-height:1.7;">
+      💬 <strong style="color:var(--tp);">Firebase や Supabase との連携</strong>も対応できます。必要な場合はお知らせください！
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN ═══ -->
+<div id="page-admin" class="page">
+  <div class="sec">
+    <div class="sec-title">✦ キャラクター追加</div>
+    <div id="ac-alert"></div>
+    <div class="f2">
+      <div><label>名前</label><input type="text" id="cn" placeholder="例：ドラゴン丸"/></div>
+      <div><label>絵文字 / 画像URL</label><input type="text" id="ce" placeholder="🐉 または https://..."/></div>
+    </div>
+    <div class="f2">
+      <div><label>レアリティ</label><select id="cr"><option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option></select></div>
+      <div><label>NFT Token ID（空欄でNFTなし）</label><input type="number" id="c-tokenid" placeholder="例：0" min="0"/></div>
+    </div>
+    <div class="f1"><label>説明文</label><input type="text" id="cd" placeholder="キャラクターの説明"/></div>
+    <div class="f2">
+      <div><label>Instagramリンク</label><input type="url" id="ci" placeholder="https://instagram.com/..."/></div>
+      <div><label>サイトリンク</label><input type="url" id="cs" placeholder="https://..."/></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button class="btn-p" onclick="addChar()">+ 追加</button></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">📋 登録済みキャラクター</div>
+    <div id="ac-list"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">🔗 QRコード発行</div>
+    <div id="aqr-alert"></div>
+    <div class="f2">
+      <div><label>対象キャラクター</label><select id="qc" style="width:100%;"></select></div>
+      <div><label>QRコードID（任意）</label><input type="text" id="qi" placeholder="例：event-001"/></div>
+    </div>
+    <div class="f2">
+      <div><label>取得先URL（サイト公開後に入力）</label><input type="text" id="qu" placeholder="https://yoursite.com/?qr=event-001"/></div>
+      <div><label>1日の取得上限（0=無制限）</label><input type="number" id="ql" min="0" value="1"/></div>
+    </div>
+    <div class="f2">
+      <div><label>有効期限（任意）</label><input type="text" id="qe" placeholder="例：2025-12-31"/></div>
+      <div><label>GPS制限（緯度,経度,半径m）</label><input type="text" id="qg" placeholder="例：34.6937,135.5023,500"/></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button class="btn-p" onclick="addQR()">QRコードを発行</button></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">📱 発行済みQRコード</div>
+    <div id="aqr-list"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">🎁 報酬・プレゼント設定</div>
+    <div id="ar-alert"></div>
+    <div class="f3">
+      <div><label>必要収集数</label><input type="number" id="rn" min="1" placeholder="例：3"/></div>
+      <div><label>報酬タイトル</label><input type="text" id="rt" placeholder="例：ブロンズ賞"/></div>
+      <div><label>報酬内容</label><input type="text" id="rd" placeholder="例：ステッカー"/></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button class="btn-p" onclick="addReward()">+ 追加</button></div>
+    <div id="ar-list" style="margin-top:14px;"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">🔷 NFT設定</div>
+    <div id="nft-cfg-alert"></div>
+    <div class="f1"><label>コントラクトアドレス</label><input type="text" id="nft-contract" placeholder="0x..."/></div>
+    <div class="f2">
+      <div><label>ネットワーク</label><select id="nft-network"><option value="137">Polygon Mainnet</option><option value="80002">Amoy Testnet</option><option value="1">Ethereum Mainnet</option><option value="11155111">Sepolia Testnet</option></select></div>
+      <div><label>規格</label><select id="nft-std"><option value="ERC1155">ERC-1155（Edition）</option><option value="ERC721">ERC-721（NFT Collection）</option></select></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+      <button class="btn" onclick="testContract()">接続テスト</button>
+      <button class="btn-p" onclick="saveNFTConfig()">保存</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title">🔑 管理者パスワード変更</div>
+    <div id="ap-alert"></div>
+    <div class="f2">
+      <div><label>新しいパスワード</label><input type="password" id="ap1" placeholder="新パスワード"/></div>
+      <div><label>確認</label><input type="password" id="ap2" placeholder="もう一度入力"/></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button class="btn-p" onclick="changeAdminPass()">変更する</button></div>
+  </div>
+</div>
+</div><!-- #app -->
+
+<!-- ═══ MODALS ═══ -->
+<div id="cmodal" style="display:none;" class="modal-ov" onclick="if(event.target.id==='cmodal')cm('cmodal')">
+  <div class="modal-box" id="cmodal-inner"></div>
+</div>
+<div id="gmodal" style="display:none;" class="modal-ov">
+  <div class="modal-box" id="gmodal-inner"></div>
+</div>
+<div id="gifmodal" style="display:none;" class="modal-ov">
+  <div class="modal-box" id="gifmodal-inner"></div>
+</div>
+<div id="nftmodal" style="display:none;" class="modal-ov">
+  <div class="modal-box" id="nftmodal-inner"></div>
+</div>
+<!-- QR印刷モーダル -->
+<div id="qrmodal" style="display:none;" class="modal-ov" onclick="if(event.target.id==='qrmodal')cm('qrmodal')">
+  <div class="modal-box" id="qrmodal-inner" style="max-width:340px;"></div>
+</div>
+<!-- 管理パス -->
+<div id="apassmodal" class="apass-ov" style="display:none;">
+  <div class="apass-box">
+    <div class="apass-title">🔒 管理者認証</div>
+    <div class="apass-sub">管理画面にはパスワードが必要です</div>
+    <div id="apass-alert"></div>
+    <input type="password" id="apass-input" placeholder="管理者パスワード" onkeydown="if(event.key==='Enter')verifyAdmin()"/>
+    <button class="apass-btn" onclick="verifyAdmin()">認証する</button>
+    <div class="apass-hint">初期パスワード：admin123</div>
+  </div>
+</div>
+<!-- 印刷用隠しエリア -->
+<div id="print-target" style="display:none;"></div>
+
+<script>
+// ─── STATE ───
+const S={
+  users:{'demo':'demo','test':'1234'},
+  adminPass:'admin123',
+  adminAuthed:false,
+  currentUser:null,
+  walletAddress:null,
+  provider:null,
+  signer:null,
+  collections:{'demo':new Set([1]),'test':new Set()},
+  nftMinted:{'demo':new Set(),'test':new Set()},
+  characters:[
+    {id:1,name:'ドラゴン丸',emoji:'🐉',rarity:'legendary',tokenId:0,desc:'伝説の炎龍。めったに出会えない。',insta:'',site:''},
+    {id:2,name:'ウサッキー', emoji:'🐰',rarity:'common',  tokenId:1,desc:'みんなの友達。あちこちにいる。',  insta:'',site:''},
+    {id:3,name:'スターリン', emoji:'⭐',rarity:'rare',    tokenId:2,desc:'夜空に輝く一等星。',              insta:'',site:''},
+    {id:4,name:'ミステリオ', emoji:'🌙',rarity:'epic',    tokenId:3,desc:'月夜にしか現れない謎のキャラ。',  insta:'',site:''},
+  ],
+  qrCodes:[
+    {id:'event-001',charId:1,limit:1,expire:'2025-12-31',gps:'34.6937,135.5023,500',url:'',scans:12},
+    {id:'web-002',  charId:2,limit:0,expire:'',          gps:'',                    url:'',scans:44},
+  ],
+  rewards:[
+    {id:1,count:2,title:'ブロンズ賞',desc:'オリジナルステッカー'},
+    {id:2,count:3,title:'シルバー賞',desc:'限定クリアファイル'},
+    {id:3,count:4,title:'ゴールド賞',desc:'特製アクリルスタンド'},
+  ],
+  nftConfig:{contract:'',network:'137',standard:'ERC1155'},
+  nxcid:5,nxqn:3,nxrid:4,
+};
+
+const $=id=>document.getElementById(id);
+const v=id=>($（id)||{}).value||'';
+const vv=id=>{const el=$(id);return el?el.value:'';}
+function myCol(){if(!S.currentUser)return new Set();if(!S.collections[S.currentUser])S.collections[S.currentUser]=new Set();return S.collections[S.currentUser];}
+function myMint(){if(!S.currentUser)return new Set();if(!S.nftMinted[S.currentUser])S.nftMinted[S.currentUser]=new Set();return S.nftMinted[S.currentUser];}
+function rl(r){return{common:'Common',rare:'Rare',epic:'Epic',legendary:'Legendary'}[r]||r;}
+function cm(id){$(id).style.display='none';}
+function al(id,msg,t){if(!$(id))return;const c={ok:'a-ok',err:'a-err',info:'a-info',warn:'a-warn'}[t]||'a-info';$(id).innerHTML=`<div class="alert ${c}">${msg}</div>`;if(t!=='info')setTimeout(()=>{$(id).innerHTML='';},3500);}
+
+// ─── AUTH ───
+function doLogin(){
+  const u=vv('lu'),p=vv('lp');
+  if(!u){al('login-alert','ユーザー名を入力してください','err');return;}
+  if(S.users[u]===undefined){al('login-alert','ユーザーが見つかりません','err');return;}
+  if(S.users[u]!==p){al('login-alert','パスワードが違います','err');return;}
+  loginOK(u);
+}
+function doSignup(){
+  const u=vv('lu'),p=vv('lp');
+  if(!u||!p){al('login-alert','ユーザー名とパスワードを入力してください','err');return;}
+  if(S.users[u]!==undefined){al('login-alert','このユーザー名は使用中です','err');return;}
+  S.users[u]=p;S.collections[u]=new Set();S.nftMinted[u]=new Set();
+  loginOK(u);
+}
+function loginOK(u){
+  S.currentUser=u;
+  $('page-login').classList.remove('on');
+  $('ntabs').style.display='flex';
+  $('nuser').innerHTML=`<div class="ava">${u[0].toUpperCase()}</div><span>${u}</span>`;
+  go('collection');
+}
+
+// ─── NAV ───
+function go(name){
+  if(name==='admin'&&!S.adminAuthed){$('apassmodal').style.display='flex';return;}
+  ['collection','profile','nft-guide','deploy','admin'].forEach(p=>$('page-'+p).classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach((t,i)=>t.classList.toggle('on',['collection','profile','nft-guide','deploy','admin'][i]===name));
+  $('page-'+name).classList.add('on');
+  if(name==='collection')renderCollection();
+  if(name==='profile')renderProfile();
+  if(name==='nft-guide')updateWalletUI();
+  if(name==='admin')renderAdmin();
+}
+function verifyAdmin(){
+  if(vv('apass-input')===S.adminPass){S.adminAuthed=true;$('apassmodal').style.display='none';go('admin');}
+  else al('apass-alert','パスワードが違います','err');
+}
+
+// ─── WALLET ───
+async function connectWallet(){
+  if(typeof window.ethereum==='undefined'){alert('MetaMaskがインストールされていません。\nhttps://metamask.io からインストールしてください。');return;}
+  try{
+    await window.ethereum.request({method:'eth_requestAccounts'});
+    S.provider=new ethers.providers.Web3Provider(window.ethereum);
+    S.signer=S.provider.getSigner();
+    S.walletAddress=await S.signer.getAddress();
+    updateWalletUI();
+  }catch(e){alert('ウォレット接続に失敗しました: '+e.message);}
+}
+function updateWalletUI(){
+  const a=S.walletAddress;
+  const sh=a?a.slice(0,6)+'...'+a.slice(-4):null;
+  $('wb-nocon').style.display=a?'none':'flex';
+  $('wb-con').style.display=a?'flex':'none';
+  if(a)$('wb-addr').textContent=sh;
+  if($('prof-wallet'))$('prof-wallet').textContent=a?'🦊 '+sh:'ウォレット未接続';
+  if($('prof-wallet'))$('prof-wallet').style.color=a?'var(--warn)':'var(--ts)';
+  if($('prof-wb-btn'))$('prof-wb-btn').textContent=a?'✓ 接続済み':'🦊 接続';
+  if($('wc-status'))$('wc-status').textContent=a?'✓ 接続済み: '+sh:'未接続';
+  if($('wc-status'))$('wc-status').style.color=a?'var(--ok)':'var(--ts)';
+  if($('guide-wb-btn'))$('guide-wb-btn').textContent=a?'✓ 接続済み':'🦊 MetaMaskで接続する';
+}
+
+// ─── NFT MINT ───
+async function mintNFT(charId){
+  const ch=S.characters.find(c=>c.id===charId);if(!ch)return;
+  if(!S.walletAddress){connectWallet();return;}
+  if(!S.nftConfig.contract){showNFTModal(ch,'no-contract');return;}
+  showNFTModal(ch,'minting');
+  try{
+    const abi=['function claim(address _receiver,uint256 _tokenId,uint256 _quantity,address _currency,uint256 _pricePerToken,(bytes32[] proof,uint256 quantityLimitPerWallet,uint256 pricePerToken,address currency) _allowlistProof,bytes _data) external payable','function balanceOf(address account,uint256 id) view returns (uint256)'];
+    const contract=new ethers.Contract(S.nftConfig.contract,abi,S.signer);
+    const tx=await contract.claim(S.walletAddress,ch.tokenId??0,1,'0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',0,{proof:[],quantityLimitPerWallet:0,pricePerToken:0,currency:'0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'},'0x',{value:0});
+    showNFTModal(ch,'waiting',tx.hash);
+    await tx.wait();
+    myMint().add(charId);
+    showNFTModal(ch,'done',tx.hash);
+    renderCollection();
+  }catch(e){showNFTModal(ch,'error','',e.message);}
+}
+function showNFTModal(ch,state,tx='',err=''){
+  const sh=tx?tx.slice(0,10)+'...'+tx.slice(-6):'';
+  let h='';
+  if(state==='no-contract')h=`<div style="text-align:center;"><div style="font-size:40px;margin:10px 0;">⚙️</div><div style="font-size:15px;font-weight:700;color:var(--warn);margin-bottom:8px;">コントラクト未設定</div><div style="font-size:13px;color:var(--ts);margin-bottom:16px;">管理 → NFT設定 にアドレスを入力してください</div><div style="display:flex;gap:8px;"><button class="btn" style="flex:1;" onclick="cm('nftmodal')">閉じる</button><button class="btn-p" style="flex:1;" onclick="cm('nftmodal');go('nft-guide')">NFTガイドへ</button></div></div>`;
+  else if(state==='minting')h=`<div style="text-align:center;padding:14px 0;"><div class="shimmer" style="font-size:52px;margin-bottom:14px;">⏳</div><div style="font-size:15px;font-weight:700;">NFTを取得中...</div><div style="font-size:12px;color:var(--ts);margin-top:8px;">MetaMaskで承認してください</div></div>`;
+  else if(state==='waiting')h=`<div style="text-align:center;padding:14px 0;"><div class="shimmer" style="font-size:52px;margin-bottom:14px;">⛓</div><div style="font-size:15px;font-weight:700;color:var(--info);">ブロックチェーンに記録中...</div><div style="font-size:12px;color:var(--ts);margin-top:8px;">TX: ${sh}<br>しばらくお待ちください</div></div>`;
+  else if(state==='done')h=`<div style="text-align:center;"><span class="pop" style="font-size:64px;display:block;margin:10px 0;">${ch.emoji}</span><div style="font-size:16px;font-weight:700;color:var(--ok);margin-bottom:6px;">✦ NFT取得完了！</div><div style="font-size:12px;color:var(--ts);margin-bottom:4px;">${ch.name} がウォレットに届きました</div><div style="font-size:11px;color:var(--th);margin-bottom:16px;font-family:monospace;">TX: ${sh}</div><button class="btn-p" style="width:100%;" onclick="cm('nftmodal')">閉じる</button></div>`;
+  else if(state==='error')h=`<div style="text-align:center;"><div style="font-size:40px;margin:10px 0;">❌</div><div style="font-size:15px;font-weight:700;color:var(--danger);margin-bottom:8px;">取得に失敗しました</div><div style="font-size:12px;color:var(--ts);margin-bottom:16px;word-break:break-all;">${err}</div><button class="btn-p" style="width:100%;" onclick="cm('nftmodal')">閉じる</button></div>`;
+  $('nftmodal-inner').innerHTML=h;
+  $('nftmodal').style.display='flex';
+}
+
+// ─── COLLECTION ───
+function renderCollection(){
+  const col=myCol(),mint=myMint(),n=S.characters.length,c=col.size;
+  $('sc').textContent=c;$('st').textContent=n;$('sp').textContent=n?Math.round(c/n*100)+'%':'0%';
+  $('pbar').style.width=n?(c/n*100)+'%':'0%';
+  updateWalletUI();
+  // reward banner
+  const sr=[...S.rewards].sort((a,b)=>a.count-b.count);
+  const nx=sr.find(r=>r.count>c);
+  $('reward-banner').innerHTML=nx?`<div class="rbanner fade-up"><div class="rbanner-emoji">🎁</div><div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--tp);">${nx.title} — ${nx.desc}</div><div style="font-size:12px;color:var(--ts);margin-top:2px;">あと${nx.count-c}体で獲得！（${c}/${nx.count}体）</div><div class="rpb"><div class="rpbf" style="width:${Math.min(c/nx.count*100,100)}%"></div></div></div></div>`:'';
+  // grid
+  $('cgrid').innerHTML=S.characters.map(ch=>{
+    const has=col.has(ch.id),minted=mint.has(ch.id),hasNFT=ch.tokenId!=null&&ch.tokenId!=='';
+    return `<div class="ccard ${has?'unlocked':'locked'}" onclick="${has?`openCharModal(${ch.id})`:''}">
+      ${has?'<div class="cbadge">✓</div>':'<div class="clock">🔒</div>'}
+      ${has&&hasNFT?`<div class="nft-pill ${minted?'minted':'pending'}">${minted?'NFT✓':'NFT'}</div>`:''}
+      <span class="cemoji">${ch.emoji}</span>
+      <div class="cname">${ch.name}</div>
+      <span class="crarity r-${ch.rarity}">${rl(ch.rarity)}</span>
+      ${has&&hasNFT&&!minted?`<button class="btn-nft" style="width:100%;margin-top:8px;font-size:11px;padding:7px;" onclick="event.stopPropagation();mintNFT(${ch.id})">🔷 NFT取得</button>`:''}
+      ${has&&hasNFT&&minted?`<div style="font-size:10px;color:var(--ok);margin-top:6px;font-weight:600;">✓ NFT取得済み</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function openCharModal(id){
+  const ch=S.characters.find(c=>c.id===id);if(!ch)return;
+  const minted=myMint().has(id),hasNFT=ch.tokenId!=null&&ch.tokenId!=='';
+  $('cmodal-inner').innerHTML=`
+    <button class="mclose" onclick="cm('cmodal')">×</button>
+    <div style="text-align:center;">
+      <span class="pop" style="font-size:68px;display:block;margin:10px 0;">${ch.emoji}</span>
+      <div style="font-size:19px;font-weight:700;color:var(--tp);margin-bottom:6px;">${ch.name}</div>
+      <span class="crarity r-${ch.rarity}">${rl(ch.rarity)}</span>
+      <div style="font-size:13px;color:var(--ts);margin:12px 0;">${ch.desc||'説明なし'}</div>
+      ${hasNFT?`<div style="padding:10px;background:var(--accent-glow);border:0.5px solid var(--border2);border-radius:10px;margin-bottom:14px;">
+        <div style="font-size:11px;color:var(--ts);margin-bottom:6px;">🔷 NFT Token ID: ${ch.tokenId}</div>
+        ${minted?`<div style="font-size:12px;color:var(--ok);font-weight:600;">✓ NFT取得済み</div>`:
+        `<button class="btn-nft" style="width:100%;" onclick="cm('cmodal');mintNFT(${ch.id})">🔷 NFTを取得する</button>`}
+      </div>`:''}
+      ${ch.insta||ch.site?`<div class="mlinks">${ch.insta?`<a class="mlink" href="${ch.insta}" target="_blank">📷 Instagram</a>`:''}${ch.site?`<a class="mlink" href="${ch.site}" target="_blank">🌐 サイト</a>`:''}</div>`:''}
+    </div>`;
+  $('cmodal').style.display='flex';
+}
+
+// ─── SCAN ───
+function simulateScan(){
+  const col=myCol();
+  const uc=S.characters.filter(c=>!col.has(c.id));
+  if(!uc.length){
+    $('gmodal-inner').innerHTML=`<div style="text-align:center;padding:14px 0;"><div style="font-size:52px;margin-bottom:12px;">🏆</div><div style="font-size:16px;font-weight:700;color:var(--ok);">全キャラ収集済み！</div><div style="font-size:13px;color:var(--ts);margin:8px 0 16px;">おめでとうございます！</div><button class="btn-p" style="width:100%;" onclick="cm('gmodal')">閉じる</button></div>`;
+    $('gmodal').style.display='flex';return;
+  }
+  const ch=uc[Math.floor(Math.random()*uc.length)];
+  col.add(ch.id);
+  const nr=S.rewards.sort((a,b)=>a.count-b.count).find(r=>r.count===myCol().size);
+  const hasNFT=ch.tokenId!=null&&ch.tokenId!=='';
+  $('gmodal-inner').innerHTML=`
+    <div style="text-align:center;">
+      <div style="font-size:12px;color:var(--ok);font-weight:700;letter-spacing:.06em;margin-bottom:4px;">✦ 新キャラクターをゲット！</div>
+      <span class="pop" style="font-size:68px;display:block;margin:12px 0;">${ch.emoji}</span>
+      <div style="font-size:19px;font-weight:700;color:var(--tp);margin-bottom:6px;">${ch.name}</div>
+      <span class="crarity r-${ch.rarity}">${rl(ch.rarity)}</span>
+      <div style="font-size:13px;color:var(--ts);margin:10px 0;">${ch.desc||''}</div>
+      ${hasNFT?`<div style="padding:10px;background:var(--accent-glow);border:0.5px solid var(--border2);border-radius:10px;margin-bottom:10px;">
+        <div style="font-size:12px;color:var(--ts);margin-bottom:6px;">このキャラはNFTと連携しています</div>
+        <button class="btn-nft" style="width:100%;" onclick="cm('gmodal');mintNFT(${ch.id})">🔷 NFTを取得する</button>
+      </div>`:''}
+      ${nr?`<div style="padding:10px;background:var(--ok-dim);border:0.5px solid rgba(74,222,128,.25);border-radius:10px;margin-bottom:10px;">
+        <div style="font-size:12px;color:var(--ok);font-weight:700;">🎁 ${nr.title} 達成！</div><div style="font-size:11px;color:var(--ts);">${nr.desc}</div>
+      </div>`:''}
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn" style="flex:1;" onclick="cm('gmodal')">閉じる</button>
+        <button class="btn-p" style="flex:1;" onclick="cm('gmodal');go('collection')">コレクションへ</button>
+      </div>
+    </div>`;
+  $('gmodal').style.display='flex';
+}
+
+// ─── QR CODE OUTPUT ───
+function showQRModal(qId){
+  const q=S.qrCodes.find(x=>x.id===qId);if(!q)return;
+  const ch=S.characters.find(c=>c.id===q.charId);
+  const url=q.url||`https://yoursite.com/?qr=${q.id}`;
+  $('qrmodal-inner').innerHTML=`
+    <button class="mclose" onclick="cm('qrmodal')" style="float:right;">×</button>
+    <div style="font-size:14px;font-weight:600;color:var(--tp);margin-bottom:14px;">📱 QRコード — ${q.id}</div>
+    <div class="qr-print-area" id="qr-render-area">
+      <div id="qr-canvas-${qId}" style="display:inline-block;"></div>
+      <div class="qr-print-label">${ch?ch.emoji+' '+ch.name:q.id}</div>
+      <div class="qr-print-sub">${url}</div>
+    </div>
+    <div style="font-size:11px;color:var(--ts);margin-bottom:12px;word-break:break-all;">URL: ${url}</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-print" style="flex:1;" onclick="printQR(${JSON.stringify(qId)})">🖨️ 印刷</button>
+      <button class="btn-dl" style="flex:1;" onclick="downloadQR(${JSON.stringify(qId)})">⬇️ 画像保存</button>
+    </div>`;
+  $('qrmodal').style.display='flex';
+  // QRコード生成
+  setTimeout(()=>{
+    const el=$('qr-canvas-'+qId);
+    if(!el)return;
+    el.innerHTML='';
+    try{
+      new QRCode(el,{text:url,width:180,height:180,colorDark:'#111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+    }catch(e){el.innerHTML='<div style="color:#999;font-size:12px;">QRライブラリ読み込み中...</div>';}
+  },100);
+}
+
+function printQR(qId){
+  const q=S.qrCodes.find(x=>x.id===qId);if(!q)return;
+  const ch=S.characters.find(c=>c.id===q.charId);
+  const url=q.url||`https://yoursite.com/?qr=${q.id}`;
+  const el=$('qr-canvas-'+qId);
+  const imgEl=el?el.querySelector('img'):null;
+  const imgSrc=imgEl?imgEl.src:'';
+  const pt=$('print-target');
+  pt.style.display='flex';
+  pt.innerHTML=`<div style="text-align:center;font-family:sans-serif;">
+    ${imgSrc?`<img src="${imgSrc}" style="width:200px;height:200px;"/>`:'<div style="width:200px;height:200px;background:#eee;display:flex;align-items:center;justify-content:center;">QR</div>'}
+    <div style="font-size:16px;font-weight:700;margin-top:10px;">${ch?ch.emoji+' '+ch.name:q.id}</div>
+    <div style="font-size:11px;color:#666;margin-top:4px;">${url}</div>
+  </div>`;
+  window.print();
+  setTimeout(()=>{pt.style.display='none';pt.innerHTML='';},1000);
+}
+
+function downloadQR(qId){
+  const el=$('qr-canvas-'+qId);
+  const imgEl=el?el.querySelector('img'):null;
+  if(!imgEl){alert('QRコードの生成を待ってから保存してください');return;}
+  const a=document.createElement('a');
+  a.href=imgEl.src;
+  a.download=`qr-${qId}.png`;
+  a.click();
+}
+
+// ─── PROFILE ───
+function renderProfile(){
+  const col=myCol();const u=S.currentUser||'';
+  $('prof-ava').textContent=u[0]?.toUpperCase()||'?';
+  $('prof-name').textContent=u;
+  $('prof-sub').textContent=`収集済み：${col.size}体 / 全${S.characters.length}体`;
+  $('prof-edit-name').value=u;
+  updateWalletUI();
+  // rewards
+  const sr=[...S.rewards].sort((a,b)=>a.count-b.count);
+  $('reward-list').innerHTML=sr.length?sr.map(r=>{
+    const done=col.size>=r.count,pct=Math.min(col.size/r.count*100,100);
+    return `<div class="ritem ${done?'done':col.size>=r.count-1?'nxt':''}">
+      <div class="rnum">${r.count}</div>
+      <div class="rinfo"><div class="rtitle">${r.title}</div><div class="rdesc">${r.desc}</div>
+      ${!done?`<div class="rpb"><div class="rpbf" style="width:${pct}%"></div></div>`:''}
+      </div>
+      <span class="rbadge ${done?'rb-done':col.size>=r.count-2?'rb-next':'rb-lock'}">${done?'✓ 達成':col.size<r.count?`あと${r.count-col.size}体`:'🔒'}</span>
+      ${done?`<button class="btn btn-sm" onclick="openGift(${r.id})" style="margin-left:6px;color:var(--ok);border-color:rgba(74,222,128,.3);">受取</button>`:''}
+    </div>`;
+  }).join(''):'<div style="font-size:13px;color:var(--ts);">まだ報酬が設定されていません</div>';
+  // QR list
+  $('qr-list').innerHTML=S.qrCodes.map(q=>{
+    const ch=S.characters.find(c=>c.id===q.charId);
+    const url=q.url||`https://yoursite.com/?qr=${q.id}`;
+    return `<div class="qri">
+      <div class="qr-thumb" id="qr-mini-${q.id}" style="width:60px;height:60px;"></div>
+      <div class="qri-info">
+        <div class="qri-name">${ch?ch.emoji+' '+ch.name:'不明'}</div>
+        <div class="qri-meta">ID: ${q.id} · ${q.scans}回スキャン</div>
+        <div>${q.gps?'<span class="ctag ct-gps">📍GPS</span>':''}${q.limit>0?`<span class="ctag ct-limit">⏱1日${q.limit}回</span>`:''}${q.expire?`<span class="ctag ct-expire">期限 ${q.expire}</span>`:''}</div>
+        <div class="qri-btns">
+          <button class="btn-print" onclick="showQRModal('${q.id}')">🖨️ QR印刷・保存</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  // mini QR生成
+  setTimeout(()=>{
+    S.qrCodes.forEach(q=>{
+      const el=$('qr-mini-'+q.id);if(!el||el.childNodes.length)return;
+      const url=q.url||`https://yoursite.com/?qr=${q.id}`;
+      try{new QRCode(el,{text:url,width:56,height:56,colorDark:'#222',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});}catch(e){}
+    });
+  },200);
+  // SNSシェア
+  $('share-text-preview').textContent=`✦ キャラクターを ${col.size}/${S.characters.length} 体収集しました！`;
+}
+
+function shareX(){
+  const col=myCol();
+  const t=encodeURIComponent(`✦ COLLECTでキャラクターを ${col.size}/${S.characters.length} 体収集しました！ #COLLECT #キャラクター収集`);
+  window.open(`https://twitter.com/intent/tweet?text=${t}`,'_blank');
+}
+function shareIG(){
+  const col=myCol();
+  const txt=`✦ COLLECTでキャラクターを ${col.size}/${S.characters.length} 体収集しました！\n\n#COLLECT #キャラクター収集 #NFT`;
+  navigator.clipboard.writeText(txt).then(()=>al('share-alert','📋 Instagram用テキストをコピーしました！','ok')).catch(()=>al('share-alert','コピーに失敗しました','err'));
+}
+function copyShareText(){
+  const url=window.location.href;
+  navigator.clipboard.writeText(url).then(()=>al('share-alert','🔗 URLをコピーしました！','ok')).catch(()=>al('share-alert','コピーに失敗しました','err'));
+}
+
+// ─── GIFT ───
+function openGift(rid){
+  const r=S.rewards.find(x=>x.id===rid);if(!r)return;
+  const u=(S.currentUser||'').toUpperCase().slice(0,4);
+  $('gifmodal-inner').innerHTML=`
+    <div style="text-align:center;">
+      <span class="pop" style="font-size:64px;display:block;margin:10px 0;">🎁</span>
+      <div style="font-size:18px;font-weight:700;color:var(--ok);margin-bottom:6px;">${r.title} 達成！</div>
+      <div style="font-size:13px;color:var(--ts);margin-bottom:16px;">${r.desc}をお受け取りください。<br>スタッフにこの画面を見せてください。</div>
+      <div style="padding:14px;background:var(--accent-glow);border:0.5px solid var(--border2);border-radius:10px;margin-bottom:16px;">
+        <div style="font-size:11px;color:var(--ts);margin-bottom:4px;">認証コード</div>
+        <div style="font-size:22px;font-weight:700;color:var(--accent);letter-spacing:.15em;font-family:monospace;">GIFT-${String(rid).padStart(3,'0')}-${u}</div>
+      </div>
+      <button class="btn-p" style="width:100%;" onclick="cm('gifmodal')">閉じる</button>
+    </div>`;
+  $('gifmodal').style.display='flex';
+}
+
+// ─── ADMIN ───
+function renderAdmin(){
+  $('ac-list').innerHTML=S.characters.map(ch=>`
+    <div class="acitem">
+      <div class="acemoji">${ch.emoji}</div>
+      <div class="acinfo">
+        <div class="acname">${ch.name}</div>
+        <div class="acmeta"><span class="crarity r-${ch.rarity}" style="font-size:10px;padding:1px 6px;">${rl(ch.rarity)}</span>${ch.tokenId!=null&&ch.tokenId!==''?` · NFT:${ch.tokenId}`:''}${ch.insta?' · IG':''}${ch.site?' · サイト':''}</div>
+      </div>
+      <button class="btn btn-sm" onclick="delChar(${ch.id})">🗑</button>
+    </div>`).join('');
+  $('qc').innerHTML=S.characters.map(ch=>`<option value="${ch.id}">${ch.emoji} ${ch.name}</option>`).join('');
+  $('aqr-list').innerHTML=S.qrCodes.map(q=>{
+    const ch=S.characters.find(c=>c.id===q.charId);
+    return `<div class="qri">
+      <div class="qr-thumb" id="aqr-mini-${q.id}" style="width:52px;height:52px;"></div>
+      <div class="qri-info">
+        <div class="qri-name">${ch?ch.emoji+' '+ch.name:'?'} <span style="font-size:11px;color:var(--ts);">— ${q.id}</span></div>
+        <div class="qri-meta">${q.gps?'📍'+q.gps:'GPS無効'} · ${q.limit>0?`1日${q.limit}回`:'無制限'} · ${q.expire||'期限なし'} · ${q.scans}回</div>
+        <div class="qri-btns">
+          <button class="btn-print" onclick="showQRModal('${q.id}')">🖨️ QR出力・印刷</button>
+          <button class="btn btn-sm" onclick="delQR('${q.id}')">🗑 削除</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  setTimeout(()=>{
+    S.qrCodes.forEach(q=>{
+      const el=$('aqr-mini-'+q.id);if(!el||el.childNodes.length)return;
+      const url=q.url||`https://yoursite.com/?qr=${q.id}`;
+      try{new QRCode(el,{text:url,width:48,height:48,colorDark:'#222',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});}catch(e){}
+    });
+  },200);
+  const sr=[...S.rewards].sort((a,b)=>a.count-b.count);
+  $('ar-list').innerHTML=sr.map(r=>`
+    <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:0.5px solid var(--border);border-radius:9px;padding:9px 13px;margin-bottom:7px;">
+      <div style="font-size:20px;font-weight:700;color:var(--accent);width:34px;text-align:center;">${r.count}</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--tp);">${r.title}</div><div style="font-size:11px;color:var(--ts);">${r.desc}</div></div>
+      <button class="btn btn-sm" onclick="delReward(${r.id})">🗑</button>
+    </div>`).join('');
+  $('nft-contract').value=S.nftConfig.contract||'';
+  $('nft-network').value=S.nftConfig.network||'137';
+  $('nft-std').value=S.nftConfig.standard||'ERC1155';
+}
+
+function addChar(){
+  const n=vv('cn'),e=vv('ce'),r=vv('cr'),d=vv('cd'),i=vv('ci'),s=vv('cs'),tid=vv('c-tokenid');
+  if(!n||!e){al('ac-alert','名前と絵文字は必須です','err');return;}
+  S.characters.push({id:S.nxcid++,name:n,emoji:e,rarity:r,tokenId:tid!==''?parseInt(tid):null,desc:d,insta:i,site:s});
+  al('ac-alert','✓ キャラクターを追加しました','ok');
+  ['cn','ce','cd','ci','cs','c-tokenid'].forEach(id=>{const el=$(id);if(el)el.value='';});
+  renderAdmin();
+}
+function delChar(id){S.characters=S.characters.filter(c=>c.id!==id);Object.values(S.collections).forEach(c=>c.delete(id));renderAdmin();}
+function addQR(){
+  const cid=parseInt(vv('qc')),id=vv('qi')||`qr-${String(S.nxqn++).padStart(3,'0')}`,lim=parseInt(vv('ql'))||0,exp=vv('qe'),gps=vv('qg'),url=vv('qu');
+  S.qrCodes.push({id,charId:cid,limit:lim,expire:exp,gps,url,scans:0});
+  al('aqr-alert',`✓ QRコードを発行しました（ID: ${id}）`,'ok');
+  ['qi','qe','qg','qu'].forEach(id=>{const el=$(id);if(el)el.value='';});
+  $('ql').value='1';renderAdmin();
+}
+function delQR(id){S.qrCodes=S.qrCodes.filter(q=>q.id!==id);renderAdmin();}
+function addReward(){
+  const c=parseInt(vv('rn')),t=vv('rt'),d=vv('rd');
+  if(!c||!t||!d){al('ar-alert','すべて入力してください','err');return;}
+  S.rewards.push({id:S.nxrid++,count:c,title:t,desc:d});
+  al('ar-alert','✓ 報酬を追加しました','ok');
+  ['rn','rt','rd'].forEach(id=>{const el=$(id);if(el)el.value='';});
+  renderAdmin();
+}
+function delReward(id){S.rewards=S.rewards.filter(r=>r.id!==id);renderAdmin();}
+function saveNFTConfig(){S.nftConfig.contract=vv('nft-contract');S.nftConfig.network=vv('nft-network');S.nftConfig.standard=vv('nft-std');al('nft-cfg-alert','✓ NFT設定を保存しました','ok');}
+async function testContract(){
+  if(!vv('nft-contract')){al('nft-cfg-alert','コントラクトアドレスを入力してください','err');return;}
+  if(!S.walletAddress){al('nft-cfg-alert','先にMetaMaskを接続してください','warn');return;}
+  al('nft-cfg-alert','接続テスト中...','info');
+  try{
+    const abi=['function name() view returns (string)'];
+    const c=new ethers.Contract(vv('nft-contract'),abi,S.provider);
+    const name=await c.name();
+    al('nft-cfg-alert',`✓ 接続成功！コントラクト名：${name}`,'ok');
+  }catch(e){al('nft-cfg-alert','接続失敗：'+e.message,'err');}
+}
+function changeAdminPass(){
+  const p1=vv('ap1'),p2=vv('ap2');
+  if(!p1){al('ap-alert','パスワードを入力してください','err');return;}
+  if(p1!==p2){al('ap-alert','パスワードが一致しません','err');return;}
+  S.adminPass=p1;al('ap-alert','✓ パスワードを変更しました','ok');
+  $('ap1').value='';$('ap2').value='';
+}
+function saveName(){
+  const n=vv('prof-edit-name').trim();if(!n)return;
+  const col=S.collections[S.currentUser]||new Set();
+  const mint=S.nftMinted[S.currentUser]||new Set();
+  const pass=S.users[S.currentUser];
+  delete S.users[S.currentUser];delete S.collections[S.currentUser];delete S.nftMinted[S.currentUser];
+  S.users[n]=pass;S.collections[n]=col;S.nftMinted[n]=mint;S.currentUser=n;
+  $('nuser').innerHTML=`<div class="ava">${n[0].toUpperCase()}</div><span>${n}</span>`;
+  renderProfile();
+}
+
+// ─── INIT ───
+$('apassmodal').style.display='none';
+if(window.ethereum){
+  window.ethereum.on('accountsChanged',async accounts=>{
+    S.walletAddress=accounts.length?accounts[0]:null;
+    if(S.walletAddress&&S.provider){S.signer=S.provider.getSigner();}
+    updateWalletUI();
+  });
+}
+</script>
+</body>
+</html>
